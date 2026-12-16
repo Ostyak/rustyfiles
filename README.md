@@ -448,6 +448,8 @@ dual pane, every view, Quick Look on <kbd>Space</kbd>, archives as folders, bulk
 the Shelf, colour tags, Git status, Connect to Server, Ferry and the same 49 languages. The Dock, the
 desktop, HyperSearch and DirectLook stay on Windows for now, and HyperDownload's Mac build follows in
 its own release. Apple silicon and Intel Macs with macOS 26 (Tahoe). It updates itself like the Windows app.
+Older Macs are covered too: a build for macOS 10.15 Catalina on Intel is compiled against the 10.15 SDK
+with the Swift runtime bundled inside the app (`macos/build-catalina.sh`).
 
 ## Install
 
@@ -524,7 +526,9 @@ cd rustyfiles
 ```
 
 `cargo run --release -p rf-app --bin rustyfiles` starts it without installing. The macOS app lives in `macos/` and
-`crates/rf-mac`, outside the Windows workspace.
+`crates/rf-mac`, outside the Windows workspace: `macos/build.sh` builds it for macOS 26, and
+`macos/build-catalina.sh` builds the same app for macOS 10.15 Catalina on Intel (10.15 SDK, the Swift
+runtime bundled in the app). `macos/package.sh` then turns the built bundle into a DMG and a pkg installer.
 
 </details>
 
