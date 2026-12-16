@@ -377,7 +377,8 @@ rustyfiles ведёт индекс имён локальных дисков и �
 двухпанельный режим, все виды, Quick Look по <kbd>Space</kbd>, архивы как папки, массовое переименование, использование диска,
 Полка, цветные метки, статус Git, Connect to Server, Ferry и те же 49 языков. Dock, рабочий стол, HyperSearch и DirectLook
 пока остаются на Windows, а сборка HyperDownload для Mac выйдет в собственном релизе. Apple silicon и Intel, macOS 26 (Tahoe).
-Обновляется сама, как приложение для Windows.
+Обновляется сама, как приложение для Windows. Старые Маки тоже поддержаны: сборка для macOS 10.15 Catalina на Intel
+компилируется против SDK 10.15, а рантайм Swift вкладывается внутрь приложения (`macos/build-catalina.sh`).
 
 ## Установка
 
@@ -438,7 +439,9 @@ cd rustyfiles
 ```
 
 `cargo run --release -p rf-app --bin rustyfiles` запускает без установки. Приложение для macOS находится в `macos/` и `crates/rf-mac`,
-вне рабочей области Windows.
+вне рабочей области Windows: `macos/build.sh` собирает его для macOS 26, а `macos/build-catalina.sh` — то же приложение
+для macOS 10.15 Catalina на Intel (SDK 10.15, рантайм Swift внутри приложения). `macos/package.sh` превращает готовый
+бандл в установщики DMG и pkg.
 
 </details>
 
