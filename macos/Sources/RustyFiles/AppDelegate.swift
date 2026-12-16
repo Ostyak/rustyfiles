@@ -162,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 openAtStart()
             }
         }
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         if let path = ProcessInfo.processInfo.environment["RF_SNAPSHOT"] {
             snapshotAndQuit(to: path)
         }
@@ -284,7 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Downloads folder; when it is not installed, Settings › Add-ons is offered.
     private func download(_ items: [URL]) {
         guard HyperDownload.isInstalled else {
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
             let a = NSAlert()
             a.messageText = String(localized: "Torrents and magnet links are downloaded with HyperDownload")
             a.informativeText = String(localized: "HyperDownload is a free add-on of rustyfiles. Install it in Settings › Add-ons, then open the link again.")
@@ -302,7 +302,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             HyperDownload.download(u.scheme == "magnet" ? .link(u.absoluteString) : .torrentFile(u), into: dir)
         }
         if frontController == nil { openWindow(at: dir) }
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     // MARK: windows

@@ -126,7 +126,7 @@ enum GitPrompt {
         alert.informativeText = info
         for (i, b) in buttons.enumerated() {
             let button = alert.addButton(withTitle: b)
-            if i == destructive { button.hasDestructiveAction = true }
+            if i == destructive, #available(macOS 11.0, *) { button.hasDestructiveAction = true }
         }
         alert.addButton(withTitle: String(localized: "Cancel"))
         let r = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue

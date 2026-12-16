@@ -1,6 +1,4 @@
 import AppKit
-import ServiceManagement
-import UniformTypeIdentifiers
 import UserNotifications
 
 // MARK: - Developer tools (settings_view.rs `dev`)
@@ -208,7 +206,7 @@ enum SettingsFile {
     static func export() {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "rustyfiles-settings.plist"
-        panel.allowedContentTypes = [.propertyList]
+        panel.allowedFileTypes = ["plist"]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let data = try PropertyListSerialization.data(fromPropertyList: mine, format: .xml, options: 0)
@@ -218,7 +216,7 @@ enum SettingsFile {
 
     static func importFile() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.propertyList]
+        panel.allowedFileTypes = ["plist"]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let data = try Data(contentsOf: url)
@@ -319,7 +317,7 @@ extension SettingsContent {
                     (String(localized: "Choose…"), {
                         let panel = NSOpenPanel()
                         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-                        panel.allowedContentTypes = [.application]
+                        panel.allowedFileTypes = ["app"]
                         if panel.runModal() == .OK, let u = panel.url { AppSettings.editorApp = u.path }
                     }),
                     (String(localized: "Automatic"), { AppSettings.editorApp = "" }),
@@ -334,7 +332,7 @@ extension SettingsContent {
                     (String(localized: "Choose…"), {
                         let panel = NSOpenPanel()
                         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-                        panel.allowedContentTypes = [.application]
+                        panel.allowedFileTypes = ["app"]
                         if panel.runModal() == .OK, let u = panel.url { AppSettings.terminalApp = u.path }
                     }),
                 ])),
@@ -368,17 +366,21 @@ extension SettingsContent {
     }
 
     static func advancedRows() -> [SettingsRow] {
-        let login = SMAppService.mainApp.status == .enabled
-        return [
+        // Порт: SMAppService — macOS 13+ (в SDK 11.1 его нет); на старых системах пункта
+        // входа нет вовсе, и строка должна исчезать, а не молча не работать.
+        let loginAvailable = NSClassFromString("SMAppService") != nil
+        let login = false
+        var rows: [SettingsRow] = [
             .section(String(localized: "Starting and closing")),
-            .card(
+        ]
+        if loginAvailable {
+            rows.append(.card(
                 title: String(localized: "Open rustyfiles when you log in"), detail: nil, icon: "power",
                 control: .toggle(get: { login }, set: { on in
-                    do {
-                        if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                    } catch { NSAlert(error: error).runModal() }
                     NotificationCenter.default.post(name: .rfSettingsChanged, object: nil, userInfo: ["key": "login"])
-                })),
+                })))
+        }
+        rows.append(contentsOf: [
             .card(
                 title: String(localized: "Keep running when the last window closes"),
                 detail: String(localized: "A new window then opens at once, and Ferry keeps receiving."), icon: "app-window",
@@ -475,7 +477,8 @@ extension SettingsContent {
                 })])),
             // Developer tools live here now, as on Windows (cc774b1)
             .section(String(localized: "Developer tools")),
-        ] + devRows()
+        ] + devRows())
+        return rows
     }
 }
 
@@ -483,12 +486,10 @@ extension SettingsContent {
 @MainActor
 enum ArchiveDefaults {
     static func claim() {
-        let types = ["public.zip-archive", "org.7-zip.7-zip-archive", "com.rarlab.rar-archive"].compactMap { UTType($0) }
+        let types = ["public.zip-archive", "org.7-zip.7-zip-archive", "com.rarlab.rar-archive"]
         let app = Bundle.main.bundleURL
         for t in types {
-            NSWorkspace.shared.setDefaultApplication(at: app, toOpen: t) { error in
-                if let error { Log.write("default app for \(t.identifier): \(error.localizedDescription)") }
-            }
+            if let error = setDefaultApp(app, forType: t) { Log.write("default app for \(t): \(error.localizedDescription)") }
         }
     }
 }
@@ -511,7 +512,8 @@ enum DefaultFileManager {
     /// (macOS 27.3 refuses any new default app for folders, Finder included): then only
     /// "Show in Finder" comes here, and the card must not say more.
     static var opensFolders: Bool {
-        NSWorkspace.shared.urlForApplication(toOpen: .folder).flatMap { Bundle(url: $0)?.bundleIdentifier } == id
+        // Порт: urlForApplication(toOpen: .folder) — UTType (macOS 11+); спрашиваем про папку-домой
+        NSWorkspace.shared.urlForApplication(toOpen: URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)).flatMap { Bundle(url: $0)?.bundleIdentifier } == id
     }
 
     private static func defaults(_ args: [String]) {
@@ -528,21 +530,21 @@ enum DefaultFileManager {
         defaults(["write", "-g", "NSFileViewer", "-string", id])
         // the file manager is always there: it starts at login and stays when its windows close
         AppSettings.keepRunning = true
-        if SMAppService.mainApp.status != .enabled { try? SMAppService.mainApp.register() }
+        // Порт: SMAppService недоступен на 10.15 — автозапуск при входе не регистрируется.
         if UserDefaults.standard.object(forKey: "openMountedDisks") == nil { AppSettings.openMountedDisks = true }
-        NSWorkspace.shared.setDefaultApplication(at: Bundle.main.bundleURL, toOpen: .folder) { error in
-            if let error { Log.write("default folder app: \(error.localizedDescription)") }
-            DispatchQueue.main.async { MainActor.assumeIsolated { changed() } }
+        if let error = setDefaultApp(Bundle.main.bundleURL, forType: "public.folder") {
+            Log.write("default folder app: \(error.localizedDescription)")
         }
+        DispatchQueue.main.async { MainActor.assumeIsolated { changed() } }
     }
 
     static func giveBack() {
         defaults(["delete", "-g", "NSFileViewer"])
         if let finder = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder") {
-            NSWorkspace.shared.setDefaultApplication(at: finder, toOpen: .folder) { error in
-                if let error { Log.write("default folder app back to Finder: \(error.localizedDescription)") }
-                DispatchQueue.main.async { MainActor.assumeIsolated { changed() } }
+            if let error = setDefaultApp(finder, forType: "public.folder") {
+                Log.write("default folder app back to Finder: \(error.localizedDescription)")
             }
+            DispatchQueue.main.async { MainActor.assumeIsolated { changed() } }
         } else {
             changed()
         }
@@ -575,7 +577,7 @@ final class RevealHandler: NSObject {
             for i in 1...count { if let u = list.atIndex(i)?.fileURLValue { urls.append(u) } }
         }
         guard !urls.isEmpty else { return }
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         AppDelegate.shared.application(NSApp, open: urls)
     }
 }

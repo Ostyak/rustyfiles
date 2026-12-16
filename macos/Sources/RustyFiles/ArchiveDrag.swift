@@ -1,5 +1,5 @@
 import AppKit
-import UniformTypeIdentifiers
+import Foundation
 
 /// Dragging files out of an archive shown in a list. Each row is a file promise: Finder and
 /// other apps get the member written where they drop it. Dropped on rustyfiles itself (a

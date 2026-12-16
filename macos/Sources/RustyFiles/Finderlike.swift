@@ -116,7 +116,7 @@ enum GlobalHotKey {
 
     /// Like Win+E: a new window at Home, in front.
     private static func pressed() {
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         AppDelegate.shared.openWindow(at: BrowserTab.homeURL)
     }
 }
@@ -152,7 +152,7 @@ enum MountWatcher {
         } else {
             AppDelegate.shared.openWindow(at: url)
         }
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 

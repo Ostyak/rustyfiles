@@ -99,7 +99,7 @@ final class SupportStrip: FlippedView {
     private let label = NSTextField(labelWithString: "")
     private var buttons: [NSButton] = []
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         label.font = Metrics.textXs
         label.lineBreakMode = .byTruncatingTail

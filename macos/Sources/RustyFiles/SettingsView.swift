@@ -947,6 +947,7 @@ final class ControlRow: FlippedView {
 }
 
 /// A plain text value (secondary), as a card's control.
+@MainActor
 final class ValueLabel: FlippedView {
     let text: String
     init(_ text: String) {
@@ -957,8 +958,8 @@ final class ValueLabel: FlippedView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(text, font: Metrics.textSm), height: 20) }
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(text, font: Metrics.textSm), height: 20) }
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         Draw.text(text, in: bounds, font: Metrics.textSm, color: Palette.of(self).textSecondary, align: .right)
     }
 
@@ -979,7 +980,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     private let content = FlippedView()
     private var query = ""
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         nav.onSelect = { [weak self] p in self?.show(p) }
         search.isBordered = false
@@ -1247,6 +1248,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
 }
 
 /// A section header (`pt_5 pb_1`, `text_sm` semibold).
+@MainActor
 final class SectionHeader: FlippedView {
     let title: String
     let secondary: Bool
@@ -1260,7 +1262,7 @@ final class SectionHeader: FlippedView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         Draw.text(
             title, in: NSRect(x: 0, y: 20, width: bounds.width, height: bounds.height - 24),

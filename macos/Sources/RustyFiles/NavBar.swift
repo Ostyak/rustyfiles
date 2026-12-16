@@ -206,7 +206,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
     /// Enter in the filter: the folder and every folder under it are searched.
     var onSearch: ((String) -> Void)?
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
         field.isBordered = false

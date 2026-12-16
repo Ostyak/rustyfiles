@@ -119,7 +119,7 @@ final class DownloadsPageView: FlippedView {
     private static let headH: CGFloat = 64
     private static let sectionH: CGFloat = 40
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         addLink.action = { [weak self] in
             let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]

@@ -55,7 +55,7 @@ final class CommandBarView: FlippedView {
     private let sepLeft = Divider()
     private let sepRight = Divider()
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         new.label = String(localized: "New")
         new.chevron = true
@@ -387,7 +387,7 @@ final class FileRowView: NSTableRowView, NSViewToolTipOwner {
     override func drawSelection(in dirtyRect: NSRect) {}
     override var isEmphasized: Bool { get { false } set {} }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         let inset = groupTitle == nil ? 0 : GroupMetrics.header
         if let groupTitle {
@@ -428,7 +428,7 @@ final class NameCellView: NSTableCellView {
     /// Room above for a group header.
     var topInset: CGFloat = 0 { didSet { needsLayout = true } }
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         let icon = NSImageView()
         icon.imageScaling = .scaleProportionallyUpOrDown
@@ -446,7 +446,7 @@ final class NameCellView: NSTableCellView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         guard showsBox else { return }
         let p = Palette.of(self)
         let r = boxRect.insetBy(dx: 2, dy: 2)
@@ -495,7 +495,7 @@ final class TextCellView: HoverView {
     /// colour or a quiet one.
     var icon: (name: String, accent: Bool)? { didSet { needsDisplay = true } }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         var r = NSRect(x: leadPad, y: topInset, width: max(bounds.width - leadPad - trailPad, 0), height: bounds.height - topInset)
         if let icon {
@@ -897,7 +897,7 @@ final class CardView: FlippedView {
 
     override var wantsUpdateLayer: Bool { true }
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
         layer?.cornerRadius = Metrics.radius

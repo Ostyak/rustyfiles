@@ -28,10 +28,10 @@ final class SidebarSectionOrderView: FlippedView, NSTableViewDataSource, NSTable
     private lazy var buttons = ControlRow([up, down, reset])
     private let sectionColumn = NSTableColumn(identifier: .init("section"))
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
-        for button in [up, down, reset] { button.bezelStyle = .push }
-        table.style = .inset
+        for button in [up, down, reset] { button.bezelStyle = .rounded }
+        if #available(macOS 11.0, *) { table.style = .inset }
         table.headerView = nil
         table.rowHeight = 36
         table.intercellSpacing = .zero
@@ -101,7 +101,9 @@ final class SidebarSectionOrderView: FlippedView, NSTableViewDataSource, NSTable
         button.action = #selector(SectionSwitch.changed)
         button.onChange = { AppSettings.setShowsSection(section, $0) }
         button.setAccessibilityLabel(section.title)
-        let grip = NSImageView(image: NSImage(systemSymbolName: "line.3.horizontal", accessibilityDescription: nil) ?? NSImage())
+        var gripImage = NSImage()
+        if #available(macOS 11.0, *) { gripImage = NSImage(systemSymbolName: "line.3.horizontal", accessibilityDescription: nil) ?? gripImage }
+        let grip = NSImageView(image: gripImage)
         grip.contentTintColor = .secondaryLabelColor
         grip.setAccessibilityElement(false)
         let cell = NSTableCellView()

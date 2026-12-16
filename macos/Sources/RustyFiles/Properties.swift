@@ -1,6 +1,5 @@
 import AppKit
 import CryptoKit
-import UniformTypeIdentifiers
 
 /// Our own Properties window (properties_view.rs), with the Mac's counterparts of the Windows
 /// sheet's tabs:
@@ -236,7 +235,7 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
 
     private func button(_ title: String, _ action: @escaping () -> Void) -> NSButton {
         let b = ClosureButton(title: title, action: action)
-        b.bezelStyle = .push
+        b.bezelStyle = .rounded
         b.controlSize = .small
         b.font = Metrics.textXs
         return b
@@ -317,7 +316,7 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
         let u = urls[0]
         let folder = Self.isFolder(u)
         let v = try? u.resourceValues(forKeys: [
-            .localizedTypeDescriptionKey, .contentTypeKey, .fileSizeKey, .totalFileAllocatedSizeKey, .creationDateKey,
+            .localizedTypeDescriptionKey, .fileSizeKey, .totalFileAllocatedSizeKey, .creationDateKey,
             .contentModificationDateKey, .contentAccessDateKey, .isHiddenKey, .isUserImmutableKey, .tagNamesKey, .volumeIsRootFileSystemKey,
         ])
 
@@ -483,16 +482,26 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
         let u = urls[0]
         let panel = NSOpenPanel()
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowedContentTypes = [.application]
+        // Порт: allowedContentTypes/UTType — macOS 11+; на 10.15 — старый список расширений
+        panel.allowedFileTypes = ["app"]
         panel.prompt = String(localized: "Choose")
         panel.message = String(localized: "Choose the app that opens every “.\(u.pathExtension)” file.")
         panel.beginSheetModal(for: window!) { [weak self] r in
-            guard r == .OK, let app = panel.url, let type = (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType else { return }
-            NSWorkspace.shared.setDefaultApplication(at: app, toOpen: type) { error in
+            guard r == .OK, let app = panel.url else { return }
+            // Порт: тип файла — через старый CoreServices (UTType — macOS 11+)
+            guard let typeID = UTType(filenameExtension: (u.path as NSString).pathExtension)?.identifier else {
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        if let error { self?.fail(error) } else { self?.build() }
+                        self?.fail(NSError(domain: NSCocoaErrorDomain, code: 3010,
+                                           userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not determine the file type")]))
                     }
+                }
+                return
+            }
+            let error = setDefaultApp(app, forType: typeID)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if let error { self?.fail(error) } else { self?.build() }
                 }
             }
         }

@@ -361,7 +361,7 @@ final class RuleEditor: NSObject, NSWindowDelegate {
             p.canChooseFiles = false
             if p.runModal() == .OK, let u = p.url { self?.rule.folder = u.path; self?.build() }
         }
-        choose.bezelStyle = .push
+        choose.bezelStyle = .rounded
         stack.addArrangedSubview(row([folder, choose]))
         stack.addArrangedSubview(check(String(localized: "Also the files in the folders below it"), rule.subfolders) { [weak self] in self?.rule.subfolders = $0 })
 
@@ -375,7 +375,7 @@ final class RuleEditor: NSObject, NSWindowDelegate {
             self?.rule.conditions.append(Organizer.Condition(type: "extension", list: []))
             self?.build()
         }
-        add.bezelStyle = .push
+        add.bezelStyle = .rounded
         stack.addArrangedSubview(add)
 
         stack.addArrangedSubview(label(String(localized: "What happens")))
@@ -428,10 +428,10 @@ final class RuleEditor: NSObject, NSWindowDelegate {
             NSApp.stopModal()
             self.panel.orderOut(nil)
         }
-        cancel.bezelStyle = .push
+        cancel.bezelStyle = .rounded
         cancel.keyEquivalent = "\u{1b}"
         let save = ClosureButton(title: String(localized: "Save")) { [weak self] in self?.trySave() }
-        save.bezelStyle = .push
+        save.bezelStyle = .rounded
         save.keyEquivalent = "\r"
         stack.addArrangedSubview(row([cancel, save]))
 
@@ -498,7 +498,7 @@ final class RuleEditor: NSObject, NSWindowDelegate {
             self?.rule.conditions.remove(at: i)
             self?.build()
         }
-        remove.bezelStyle = .push
+        remove.bezelStyle = .rounded
         views.append(remove)
         return row(views)
     }

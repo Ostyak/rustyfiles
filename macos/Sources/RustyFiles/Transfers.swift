@@ -147,14 +147,14 @@ final class Transfer: @unchecked Sendable {
     private var _paused = false
     /// Card › Pause: the copy waits at its next step until resumed (issue 322).
     var paused: Bool {
-        get { lock.withLock { _paused } }
-        set { lock.withLock { _paused = newValue } }
+        get { lock.locked { _paused } }
+        set { lock.locked { _paused = newValue } }
     }
 
     private var _cancelled = false
     var cancelled: Bool {
-        get { lock.withLock { _cancelled } }
-        set { lock.withLock { _cancelled = newValue } }
+        get { lock.locked { _cancelled } }
+        set { lock.locked { _cancelled = newValue } }
     }
     private var done: UInt64 = 0
     private var total: UInt64 = 0
@@ -162,11 +162,11 @@ final class Transfer: @unchecked Sendable {
     private var touched: [URL] = []
 
     private func recordTouched(_ url: URL) {
-        lock.withLock { touched.append(url) }
+        lock.locked { touched.append(url) }
     }
 
     private func takeTouched() -> [URL] {
-        lock.withLock {
+        lock.locked {
             let out = touched
             touched = []
             return out

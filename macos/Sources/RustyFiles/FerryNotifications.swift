@@ -5,7 +5,7 @@ import UserNotifications
 /// buttons (clicking the notification itself moves the question into Ferry's window), and
 /// "<name> sent you files" when files arrive (clicking it shows them).
 @MainActor
-final class FerryNotifications: NSObject, @preconcurrency UNUserNotificationCenterDelegate {
+final class FerryNotifications: NSObject, UNUserNotificationCenterDelegate {
     static let shared = FerryNotifications()
 
     /// Notifications may be shown (asked for once, when Ferry first starts).
@@ -41,7 +41,7 @@ final class FerryNotifications: NSObject, @preconcurrency UNUserNotificationCent
         // the AirDrop sound is played by FerrySound; a second sound would be noise
         content.userInfo = ["question": id.uuidString]
         // the question stays until it is answered (an alert, where the user lets it be one)
-        content.interruptionLevel = .timeSensitive
+        // Порт: interruptionLevel — macOS 11+ (в SDK 11.1 нет); на 10.15 уведомление обычного уровня.
         switch q {
         case .offer(let o):
             content.categoryIdentifier = ID.offer
@@ -80,7 +80,8 @@ final class FerryNotifications: NSObject, @preconcurrency UNUserNotificationCent
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler([.banner, .list, .sound])
+        // .banner/.list — macOS 11+; на 10.15 их роль играет .alert
+        completionHandler([.alert, .sound])
     }
 
     func userNotificationCenter(
@@ -98,7 +99,7 @@ final class FerryNotifications: NSObject, @preconcurrency UNUserNotificationCent
             // show what arrived: its folder in a rustyfiles window, the first item selected
             let url = URL(fileURLWithPath: first)
             AppDelegate.shared.application(NSApp, open: [url.deletingLastPathComponent().appendingPathComponent(url.lastPathComponent)])
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
         }
         completionHandler()
     }

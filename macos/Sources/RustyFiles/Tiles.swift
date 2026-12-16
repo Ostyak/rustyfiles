@@ -106,6 +106,7 @@ final class ThumbnailCache {
 
 /// One tile (folder_view.rs, grid): radius 8, `p_1`, the picture in a box 4 larger than it,
 /// the name under it. Selected: selection fill and a 1 px `selection_border`; hover: hover fill.
+@MainActor
 final class TileView: HoverView, NSViewToolTipOwner {
     /// Settings › Files › Show details on hover: the text, asked for only when the tip shows.
     var detailTip: (() -> String?)? { didSet { needsLayout = true } }
@@ -137,7 +138,7 @@ final class TileView: HoverView, NSViewToolTipOwner {
     let badge = NSImageView()
     var isVideo = false { didSet { if isVideo != oldValue { applyStyle(); needsLayout = true } } }
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         picture.imageScaling = .scaleProportionallyUpOrDown
         picture.wantsLayer = true
@@ -155,8 +156,10 @@ final class TileView: HoverView, NSViewToolTipOwner {
         addSubview(picture)
         addSubview(label)
         addSubview(facts)
-        badge.image = NSImage(systemSymbolName: "play.circle.fill", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(paletteColors: [.white, NSColor.black.withAlphaComponent(0.55)]))
+        // init(paletteColors:) — macOS 12+, в SDK 11.1 его нет: бейдж — обычный символ
+        if #available(macOS 11.0, *) {
+            badge.image = NSImage(systemSymbolName: "play.circle.fill", accessibilityDescription: nil)
+        }
         badge.imageScaling = .scaleProportionallyUpOrDown
         badge.isHidden = true
         addSubview(badge)
@@ -242,6 +245,7 @@ final class TileView: HoverView, NSViewToolTipOwner {
     }
 }
 
+@MainActor
 final class TileItem: NSCollectionViewItem {
     static let id = NSUserInterfaceItemIdentifier("tile")
     var path = ""

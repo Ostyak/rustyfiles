@@ -1,6 +1,5 @@
 import AppKit
 import Quartz
-import UniformTypeIdentifiers
 
 /// Details (the table), or the grid in one of its styles (folder_view.rs `GridStyle`): Tiles,
 /// Cards (wide, with type, size and date beside the picture) and List (a small icon and the
@@ -47,7 +46,7 @@ enum ViewMode: String, CaseIterable {
 @MainActor
 final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSTextFieldDelegate,
     NSCollectionViewDataSource, NSCollectionViewDelegate, NSCollectionViewDelegateFlowLayout,
-    @preconcurrency QLPreviewPanelDataSource, @preconcurrency QLPreviewPanelDelegate
+    QLPreviewPanelDataSource, QLPreviewPanelDelegate
 {
     let card = CardView()
     let commandBar = CommandBarView()
@@ -188,7 +187,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         table.headerView = nil
         table.rowHeight = Metrics.rowHeight
         table.intercellSpacing = .zero
-        table.style = .plain
+        if #available(macOS 11.0, *) { table.style = .plain }
         table.backgroundColor = .clear
         table.gridStyleMask = []
         table.focusRingType = .none
@@ -540,7 +539,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         func head(_ c: ListColumn) -> CGFloat { w(c.title, Metrics.textXs) }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let day: Int64 = 86_400_000
-        let dates = [400 * day, 59 * 60_000, 23 * 3_600_000, 6 * day].map { ItemDisplay.date(now - $0, style: AppSettings.dateStyle) }
+        let offsets: [Int64] = [400 * day, 59 * 60_000, 23 * 3_600_000, 6 * day]
+        let dates = offsets.map { ItemDisplay.date(now - $0, style: AppSettings.dateStyle) }
         let dateW = dates.map { w($0) }.max() ?? 0
         let sizes: [UInt64] = [1023, 1023 << 10, 104_752_742, 10_726_932_152, 1023 << 30]
         var sizeW = sizes.map { w(formatSize(bytes: $0)) }.max() ?? 0
@@ -951,7 +951,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     /// Under the message when the folder couldn't be read for want of permission.
     private lazy var privacyButton: NSButton = {
         let b = ClosureButton(title: String(localized: "Open Privacy Settings")) { TrashBin.openPrivacySettings() }
-        b.bezelStyle = .push
+        b.bezelStyle = .rounded
         b.isHidden = true
         // The transparent file scroll views still hit-test, so the button must sit above them.
         card.addSubview(b, positioned: .above, relativeTo: nil)
@@ -3364,7 +3364,7 @@ final class ProgressCard {
         p.isFloatingPanel = true
         p.backgroundColor = .clear
         p.hasShadow = true
-        let glass = NSGlassEffectView(frame: p.contentView!.bounds)
+        let glass = GlassView(frame: p.contentView!.bounds)
         glass.cornerRadius = 14
         glass.autoresizingMask = [.width, .height]
         let content = NSView(frame: glass.bounds)
@@ -3378,7 +3378,7 @@ final class ProgressCard {
         bar.maxValue = 100
         content.addSubview(label)
         content.addSubview(bar)
-        glass.contentView = content
+        glass.addSubview(content)
         p.contentView = glass
         panel = p
         return p

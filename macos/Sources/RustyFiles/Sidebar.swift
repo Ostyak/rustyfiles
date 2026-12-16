@@ -155,7 +155,7 @@ final class SidebarView: FlippedView {
     private let divider = Divider()
     private let bottom = SidebarListView()
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true

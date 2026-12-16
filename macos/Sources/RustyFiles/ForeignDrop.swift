@@ -1,5 +1,5 @@
 import AppKit
-import UniformTypeIdentifiers
+import Foundation
 
 /// What another app drops without a file of its own (Windows 0.9.3: pictures from a browser,
 /// Outlook's attachments): file promises (Mail, Photos, Safari's pictures) are written into the

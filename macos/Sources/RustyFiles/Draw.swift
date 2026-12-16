@@ -60,6 +60,12 @@ enum Metrics {
 /// A view with a top-left origin, like the Windows layout code.
 class FlippedView: NSView {
     override var isFlipped: Bool { true }
+    // Порт на 10.15: в SDK 11.1 у NSView нет @MainActor-аннотаций, поэтому override init
+    // в наследниках не наследовал бы изоляцию.mainactor-класса. Объявление init здесь
+    // возвращает его всей иерархии (как в современных SDK, где NSView @MainActor).
+    @MainActor override init(frame: NSRect) { super.init(frame: frame) }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
 }
 
 enum Draw {
@@ -193,7 +199,7 @@ final class IconButton: HoverView {
 
     override var mouseDownCanMoveWindow: Bool { false }
 
-    override func hoverChanged() { updateLens() }
+    override func hoverChanged() { MainActor.assumeIsolated { updateLens() } }
 
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
@@ -300,7 +306,7 @@ final class IconButton: HoverView {
 
 /// A 1 px vertical divider (`bg(divider)`).
 final class Divider: FlippedView {
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         Palette.of(self).divider.setFill()
         bounds.fill()
     }

@@ -60,7 +60,7 @@ enum TrashBin {
         alert.informativeText = String(localized: "This can’t be undone.")
         alert.addButton(withTitle: everything ? String(localized: "Empty Trash") : String(localized: "Delete"))
         alert.addButton(withTitle: String(localized: "Cancel"))
-        alert.buttons[0].hasDestructiveAction = true
+        if #available(macOS 11.0, *) { alert.buttons[0].hasDestructiveAction = true }
         return alert.runModal() == .alertFirstButtonReturn
     }
 

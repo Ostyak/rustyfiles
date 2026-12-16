@@ -64,7 +64,7 @@ final class ShelfPane: FlippedView {
     private let clear = PlainButton(String(localized: "Clear"), action: nil)
     private let empty = NSTextField(wrappingLabelWithString: String(localized: "Collect items here with “Add to shelf” in their menu (⇧⌘S), or by dropping them here; then copy or move them all into the folder you are in."))
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         close.tint = { $0.textSecondary }
         close.action = { [weak self] _ in self?.onClose?() }

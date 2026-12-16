@@ -1,6 +1,5 @@
 import AppKit
 import CoreText
-import UniformTypeIdentifiers
 
 extension Notification.Name {
     /// The pinned folders changed (the sidebar and Home list them).
@@ -129,7 +128,7 @@ enum MenuActions {
         guard let first = urls.first else { return }
         let fm = FileManager.default
         let preferred = OpenRules.opener(for: first) ?? NSWorkspace.shared.urlForApplication(toOpen: first)
-        var apps = NSWorkspace.shared.urlsForApplications(toOpen: first)
+        var apps = applicationsForOpening(first)
         if let preferred { apps = [preferred] + apps.filter { $0 != preferred } }
         // Settings › File types: the list's apps first, in its order
         let own = (OpenRules.rule(for: first)?.apps ?? []).map { URL(fileURLWithPath: $0) }
@@ -146,7 +145,7 @@ enum MenuActions {
         b.add(String(localized: "Other…"), "layout-grid") {
             let panel = NSOpenPanel()
             panel.directoryURL = URL(fileURLWithPath: "/Applications")
-            panel.allowedContentTypes = [.application]
+            panel.allowedFileTypes = ["app"]
             panel.prompt = String(localized: "Open")
             if panel.runModal() == .OK, let app = panel.url {
                 NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
