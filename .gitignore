@@ -1,5 +1,6 @@
 /target
 *.pdb
+.DS_Store
 /.claude/
 .superpowers/
 /notes/
