@@ -1,5 +1,5 @@
 import AppKit
-import UniformTypeIdentifiers
+import Foundation
 
 extension Notification.Name {
     static let rfBookmarksChanged = Notification.Name("rustyfiles.bookmarksChanged")
@@ -222,7 +222,7 @@ enum Bookmarks {
 
     static func importFile(from window: NSWindow?) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.html]
+        panel.allowedFileTypes = ["html"]
         panel.message = String(localized: "Choose a bookmark file exported from a browser.")
         guard panel.runModal() == .OK, let u = panel.url, let text = try? String(contentsOf: u, encoding: .utf8) else { return }
         let read = parse(text)
@@ -235,7 +235,7 @@ enum Bookmarks {
 
     static func exportFile(from window: NSWindow?) {
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.html]
+        panel.allowedFileTypes = ["html"]
         panel.nameFieldStringValue = "bookmarks.html"
         guard panel.runModal() == .OK, let u = panel.url else { return }
         try? toHTML(items).write(to: u, atomically: true, encoding: .utf8)

@@ -375,7 +375,7 @@ final class TitleBarView: FlippedView {
     var sessionName: String? { didSet { sessionLabel.stringValue = sessionName ?? ""; sessionLabel.isHidden = sessionName == nil } }
     private let sessionLabel = NSTextField(labelWithString: "")
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         tabClip.wantsLayer = true
         tabClip.layer?.masksToBounds = true

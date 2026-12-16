@@ -19,7 +19,7 @@ final class HomeView: FlippedView {
     private let clear = PlainLinkButton(String(localized: "Clear"))
     private var query: NSMetadataQuery?
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         scroll.documentView = content
         scroll.drawsBackground = false
@@ -284,6 +284,7 @@ final class HomeView: FlippedView {
 }
 
 /// A section header: `text_sm` semibold.
+@MainActor
 final class HomeHeader: FlippedView {
     let title: String
     let isRecent: Bool
@@ -297,7 +298,7 @@ final class HomeHeader: FlippedView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         Draw.text(title, in: bounds, font: NSFont.systemFont(ofSize: 14, weight: .semibold), color: Palette.of(self).text)
     }
 }

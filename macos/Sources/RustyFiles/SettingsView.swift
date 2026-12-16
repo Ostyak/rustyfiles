@@ -1209,6 +1209,7 @@ final class ControlRow: FlippedView {
 }
 
 /// A plain text value (secondary), as a card's control.
+@MainActor
 final class ValueLabel: FlippedView {
     let text: String
     init(_ text: String) {
@@ -1219,8 +1220,8 @@ final class ValueLabel: FlippedView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(text, font: Metrics.textSm), height: 20) }
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override var intrinsicContentSize: NSSize { NSSize(width: Draw.textWidth(text, font: Metrics.textSm), height: 20) }
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         Draw.text(text, in: bounds, font: Metrics.textSm, color: Palette.of(self).textSecondary, align: .right)
     }
 
@@ -1243,7 +1244,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
     private let content = FlippedView()
     private var query = ""
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         nav.onSelect = { [weak self] c in self?.show(category: c) }
         search.isBordered = false
@@ -1549,7 +1550,8 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
 /// The chevron at the right of a sub-page's card.
 final class ChevronMark: FlippedView {
     override var intrinsicContentSize: NSSize { NSSize(width: 14, height: 14) }
-    override func draw(_ dirtyRect: NSRect) {
+    // Порт: в SDK 11.1 у NSView.draw нет @MainActor — помечаем вручную
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         Draw.icon("chevron-right", in: bounds, size: 14, color: Palette.of(self).textSecondary)
     }
 
@@ -1562,9 +1564,10 @@ final class PathLink: HoverView {
     var title = "" { didSet { needsDisplay = true } }
     var onClick: (() -> Void)?
 
-    override var intrinsicContentSize: NSSize { NSSize(width: 14 + 4 + Draw.textWidth(title, font: Metrics.textSm) + 2, height: 20) }
+    // Порт: в SDK 11.1 у NSView.draw нет @MainActor — помечаем вручную
+    @MainActor override var intrinsicContentSize: NSSize { NSSize(width: 14 + 4 + Draw.textWidth(title, font: Metrics.textSm) + 2, height: 20) }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         let c = hoverPoint != nil ? p.text : p.textSecondary
         Draw.icon("chevron-left", in: NSRect(x: 0, y: 0, width: 14, height: bounds.height), size: 14, color: c)
@@ -1577,6 +1580,7 @@ final class PathLink: HoverView {
 }
 
 /// A section header (`pt_5 pb_1`, `text_sm` semibold).
+@MainActor
 final class SectionHeader: FlippedView {
     let title: String
     let secondary: Bool
@@ -1590,7 +1594,7 @@ final class SectionHeader: FlippedView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         let p = Palette.of(self)
         Draw.text(
             title, in: NSRect(x: 0, y: 20, width: bounds.width, height: bounds.height - 24),

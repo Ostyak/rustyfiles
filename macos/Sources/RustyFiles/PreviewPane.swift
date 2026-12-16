@@ -31,7 +31,7 @@ final class PreviewPane: FlippedView {
     /// as the pane of another tab or window may be the one that shows the file next.
     private static var resume: (url: URL, at: Double)?
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         visualBox.wantsLayer = true
         visualBox.layer?.cornerRadius = Metrics.radius
@@ -351,7 +351,9 @@ final class PreviewPane: FlippedView {
             let semaphore = DispatchSemaphore(value: 0)
             nonisolated(unsafe) var seconds: Double = 0
             Task.detached {
-                if let d = try? await asset.load(.duration), d.isNumeric { seconds = d.seconds }
+                // Порт: asset.load(.duration) — macOS 13+; старый синхронный duration работает на 10.15
+                let d = asset.duration
+                if d.isNumeric { seconds = d.seconds }
                 semaphore.signal()
             }
             _ = semaphore.wait(timeout: .now() + 2)

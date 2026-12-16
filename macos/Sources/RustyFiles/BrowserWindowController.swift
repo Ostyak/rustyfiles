@@ -249,7 +249,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         // centred in it, where the Windows app has its title bar. (Moving AppKit's title bar
         // views by hand instead stops the window from redrawing.)
         window.toolbar = NSToolbar(identifier: "rustyfiles.titlebar")
-        window.toolbarStyle = .unifiedCompact
+        if #available(macOS 11.0, *) { window.toolbarStyle = .unifiedCompact }
         window.minSize = NSSize(width: 720, height: 420)
         super.init(window: window)
 
@@ -380,7 +380,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
     /// stay level with the grown tabs.
     private func applyScale() {
         let s = AppSettings.interfaceScale
-        window?.toolbarStyle = s >= 1.2 ? .unified : .unifiedCompact
+        if #available(macOS 11.0, *) { window?.toolbarStyle = s >= 1.2 ? .unified : .unifiedCompact }
         root.scale = s
         titleBar.needsLayout = true
     }
@@ -440,7 +440,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         let view: NSView?
         switch material {
         case .glass:
-            let g = NSGlassEffectView()
+            let g = GlassView()
             g.style = .regular
             g.cornerRadius = Metrics.windowRadius
             view = g
@@ -1108,7 +1108,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
             listFor(t)?.holdWhileLoading()
             // Local folders usually arrive before the old contents need replacing.
             t.loadingDelay = Task { [weak self, weak t] in
-                do { try await Task.sleep(for: .milliseconds(175)) } catch { return }
+                do { try await Task.sleep(nanoseconds: 175_000_000) } catch { return }
                 guard !Task.isCancelled, let t, t.loadID == id else { return }
                 t.loadingDelay = nil
                 self?.listFor(t)?.showLoading()
@@ -1274,8 +1274,8 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         if let l = listFor(t) {
             l.showSearching(!done)
             l.status.performance = done
-                ? String(localized: "Search finished · \(count.formatted()) found")
-                : String(localized: "Searching… \(count.formatted()) found in \(Int(job.foldersSeen()).formatted()) folders")
+                ? String(localized: "Search finished · \(groupedDigits(count)) found")
+                : String(localized: "Searching… \(groupedDigits(count)) found in \(groupedDigits(Int(job.foldersSeen()))) folders")
         }
         // while the walk goes on the list is the first hits (made at once, however many more come),
         // when it is done it is all of them

@@ -51,7 +51,9 @@ enum GoogleDriveLink {
         let raw = String(decoding: bytes.prefix(count), as: UTF8.self)
         let path = raw.prefix { $0 != "?" && $0 != "#" }
         guard path.hasPrefix(prefix), path.hasSuffix(suffix),
-              URL(string: raw, encodingInvalidCharacters: false) != nil else { return nil }
+              // Порт: URL(string:encodingInvalidCharacters:) — macOS 13+; на 10.15 строгий разбор:
+              // байты выше ограничены печатью 33...126, а ссылки Диска состоят из безопасных символов
+              URL(string: raw) != nil else { return nil }
         var route = path.dropFirst(prefix.count).dropLast(suffix.count)
         if route.hasPrefix("u/") {
             route = route.dropFirst(2)

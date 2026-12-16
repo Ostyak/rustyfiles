@@ -24,7 +24,7 @@ final class DiskUsageView: FlippedView {
     private let list = DiskList()
     private let map = DiskMap()
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         up.action = { [weak self] _ in self?.goUp() }
         rescan.action = { [weak self] in
@@ -158,7 +158,7 @@ final class DiskUsageView: FlippedView {
 
     // MARK: drawing
 
-    static func name(_ item: DiskItem) -> String { item.isRest ? String(localized: "\(item.files.formatted()) smaller files") : item.name }
+    static func name(_ item: DiskItem) -> String { item.isRest ? String(localized: "\(groupedDigits(item.files)) smaller files") : item.name }
 
     var rows: [DiskItem] { items }
     var total: UInt64 { current?.size ?? 0 }
@@ -185,11 +185,11 @@ final class DiskUsageView: FlippedView {
             detail = String(localized: "Scan stopped")
         } else if let scan, !scan.isDone() {
             title = String(localized: "Disk usage — \(root?.lastPathComponent ?? "")")
-            detail = String(localized: "Looking through… \(Int(scan.entries()).formatted()) items, \(formatSize(bytes: scan.bytes()))")
+            detail = String(localized: "Looking through… \(groupedDigits(Int(scan.entries()))) items, \(formatSize(bytes: scan.bytes()))")
         } else if let current {
             let path = cur.isEmpty ? (root?.path ?? "") : current.path
             title = String(localized: "Disk usage — \(URL(fileURLWithPath: path).lastPathComponent)")
-            detail = String(localized: "\(formatSize(bytes: current.size)) in \(Int(current.files).formatted()) files · \((path as NSString).abbreviatingWithTildeInPath)")
+            detail = String(localized: "\(formatSize(bytes: current.size)) in \(groupedDigits(Int(current.files))) files · \((path as NSString).abbreviatingWithTildeInPath)")
             // what the walk could not see, as on Windows: without Full Disk Access some folders stay shut
             if let scan, scan.unreadable() > 0 {
                 let n = Int(scan.unreadable())

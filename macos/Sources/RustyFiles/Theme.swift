@@ -77,10 +77,18 @@ struct Palette {
         if let custom = parse(AppSettings.accent) {
             base = custom
         } else {
-            let appearance = NSAppearance(named: dark ? .darkAqua : .aqua) ?? NSAppearance.currentDrawing()
+            let appearance = NSAppearance(named: dark ? .darkAqua : .aqua) ?? NSApp.effectiveAppearance
             var resolved = NSColor.controlAccentColor
-            appearance.performAsCurrentDrawingAppearance {
+            if #available(macOS 11.0, *) {
+                appearance.performAsCurrentDrawingAppearance {
+                    resolved = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? NSColor.controlAccentColor
+                }
+            } else {
+                // 10.15: нет performAsCurrentDrawingAppearance — форсируем через NSApp.appearance
+                let prev = NSApp.appearance
+                NSApp.appearance = appearance
                 resolved = NSColor.controlAccentColor.usingColorSpace(.sRGB) ?? NSColor.controlAccentColor
+                NSApp.appearance = prev
             }
             base = resolved
         }
@@ -362,9 +370,10 @@ enum Icons {
     /// `name`'s SF Symbol fitted into a square of `side` points with `inset` free round it
     /// (symbols are not square; Lucide's 24-unit box leaves about 2 units of air).
     private static func symbol(_ name: String, side: CGFloat, inset: CGFloat, weight: NSFont.Weight) -> NSImage? {
-        guard AppSettings.iconStyle == "macos", let symbolName = symbols[name],
-            let base = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)
-        else { return nil }
+        guard AppSettings.iconStyle == "macos", let symbolName = symbols[name] else { return nil }
+        // SF Symbols — macOS 11+; на 10.15 nil, иконка уходит на Lucide-фолбэк
+        guard #available(macOS 11.0, *) else { return nil }
+        guard let base = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil) else { return nil }
         let config = NSImage.SymbolConfiguration(pointSize: side, weight: weight)
         let sym = base.withSymbolConfiguration(config) ?? base
         let box = side - inset * 2
@@ -438,14 +447,10 @@ enum Icons {
             menuCache[name] = sym
             return sym
         }
+        // Порт 10.15: NSImage не умеет SVG — в бандле лежат растеризованные PNG (см. build-catalina.sh).
         var image = NSImage(size: NSSize(width: 16, height: 16))
-        if let url = Bundle.main.url(forResource: lucide(name), withExtension: "svg", subdirectory: "icons"),
-            var svg = try? String(contentsOf: url, encoding: .utf8)
-        {
-            // drawn at 16 pt: 1.75 units of 24 is about a 1.2 px line, like the system symbols
-            svg = svg.replacingOccurrences(of: "stroke-width=\"2\"", with: "stroke-width=\"1.75\"")
-            if let img = NSImage(data: Data(svg.utf8)) { image = img }
-        }
+        if let url = Bundle.main.url(forResource: lucide(name), withExtension: "png", subdirectory: "icons"),
+            let img = NSImage(contentsOf: url) { image = img }
         image.size = NSSize(width: 16, height: 16)
         image.isTemplate = true
         menuCache[name] = image
@@ -463,7 +468,8 @@ enum Icons {
             cache[name] = sym
             return sym
         }
-        let url = Bundle.main.url(forResource: lucide(name), withExtension: "svg", subdirectory: "icons")
+        // Порт 10.15: NSImage не умеет SVG — в бандле лежат растеризованные PNG (см. build-catalina.sh).
+        let url = Bundle.main.url(forResource: lucide(name), withExtension: "png", subdirectory: "icons")
         let image = url.flatMap(NSImage.init(contentsOf:)) ?? NSImage(size: NSSize(width: 16, height: 16))
         image.isTemplate = true
         cache[name] = image
@@ -477,7 +483,7 @@ enum Icons {
 /// In light mode it switches from `.clear` to `.regular` so dark text over it never drops
 /// into dark clear-glass refraction.
 @MainActor
-final class LensView: NSGlassEffectView {
+final class LensView: GlassView {
     init(cornerRadius: CGFloat) {
         super.init(frame: .zero)
         self.cornerRadius = cornerRadius

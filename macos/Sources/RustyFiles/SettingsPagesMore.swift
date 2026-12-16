@@ -71,7 +71,7 @@ enum OpenRules {
     static func addApp(_ i: Int) {
         let panel = NSOpenPanel()
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowedContentTypes = [.application]
+        panel.allowedFileTypes = ["app"]
         panel.allowsMultipleSelection = true
         panel.prompt = String(localized: "Add")
         guard panel.runModal() == .OK else { return }

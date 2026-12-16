@@ -54,7 +54,7 @@ final class SpeedTest {
                     DispatchQueue.main.async { MainActor.assumeIsolated { SpeedTest.shared.state = .failed(error.localizedDescription) } }
                     return
                 }
-                let title = String(localized: "\(n.formatted()) files")
+                let title = String(localized: "\(groupedDigits(n)) files")
                 DispatchQueue.main.async { MainActor.assumeIsolated { SpeedTest.shared.state = .running(String(localized: "Listing \(title)…")) } }
                 let ours = Self.median { _ = try? Folder.open(path: dir.path, column: .name, ascending: true, foldersFirst: true, showHidden: false) }
                 let theirs = Self.median { Self.foundationList(dir) }

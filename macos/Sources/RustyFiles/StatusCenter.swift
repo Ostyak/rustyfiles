@@ -180,7 +180,7 @@ final class StatusCenterView: FlippedView {
     private let clear = PlainLinkButton(String(localized: "Clear finished"))
     var onResize: ((NSSize) -> Void)?
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         clear.action = { StatusCenter.shared.clearFinished() }
         addSubview(clear)
@@ -511,7 +511,7 @@ final class FerryQuestions {
         p.isMovable = false
         let backdrop: NSView
         if AppSettings.isGlass {
-            let g = NSGlassEffectView()
+            let g = GlassView()
             g.cornerRadius = 16
             backdrop = g
         } else {
@@ -544,7 +544,7 @@ final class FerryQuestionView: FlippedView {
     private let no = PlainButton("", action: nil)
     private let yes = PrimaryButton("")
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         no.action = { [weak self] in self?.onAnswer?(false) }
         yes.action = { [weak self] in self?.onAnswer?(true) }

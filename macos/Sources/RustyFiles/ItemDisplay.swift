@@ -1,5 +1,5 @@
 import AppKit
-import UniformTypeIdentifiers
+import Foundation
 
 /// What a row shows besides its name. Icons are the system's own (as the Windows app shows the
 /// shell's icons); types, sizes and dates are worded as in the Windows app, sizes and dates by
@@ -15,7 +15,11 @@ final class ItemDisplay {
         c.countLimit = 500
         return c
     }()
-    private lazy var folderIcon = NSWorkspace.shared.icon(for: .folder)
+    private lazy var folderIcon: NSImage = {
+        // icon(for: UTType) — macOS 11+; на 10.15 берём системную иконку папки
+        if #available(macOS 11.0, *) { return NSWorkspace.shared.icon(for: .folder) }
+        return NSImage(named: NSImage.folderName) ?? NSImage()
+    }()
     /// Folders given an icon of their own in Finder, by path and change time: the icon, or NSNull
     /// for a plain folder (issue 2343).
     private let ownFolderIcons: NSCache<NSString, AnyObject> = {
@@ -77,7 +81,7 @@ final class ItemDisplay {
         if item.isDir { return ownFolderIcon(item, path: path) ?? folderIcon }
         if let cached = iconByExt[item.ext] { return cached }
         let type = item.ext.isEmpty ? UTType.data : (UTType(filenameExtension: item.ext) ?? .data)
-        let image = NSWorkspace.shared.icon(for: type)
+        let image = NSWorkspace.shared.icon(forFileType: type.identifier)
         iconByExt[item.ext] = image
         return image
     }

@@ -157,7 +157,7 @@ final class SidebarView: FlippedView {
     private let bottom = SidebarListView()
     private var cloudWatcher: DirectoryWatcher?
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true

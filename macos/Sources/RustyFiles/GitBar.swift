@@ -89,7 +89,23 @@ enum GitRepo {
     /// repository names a Git LFS extension, which the user's LFS filter would then run.
     static func filterOverrides(_ dir: URL) -> Result<[String], Refusal> {
         let (st, out, err) = exec(base + ["config", "--list", "-z", "--name-only", "--show-scope"], in: dir, quiet: true)
-        guard st == 0 else { return .failure(Refusal(text: err.isEmpty ? String(localized: "git config failed") : err)) }
+        // Порт: --show-scope — git 2.28+, а на 10.15 стоит Apple git 2.24, который его не знает:
+        // без него scopes берём отдельным --local (included-файлы в него входят); global и
+        // system в --local не попадают, так что настройки пользователя остаются его выбором
+        if st != 0 {
+            let (st2, out2, err2) = exec(base + ["config", "--local", "--list", "-z", "--name-only"], in: dir, quiet: true)
+            guard st2 == 0 else { return .failure(Refusal(text: err2.isEmpty ? String(localized: "git config failed") : err2)) }
+            var listing = Data()
+            for name in out2.split(separator: 0) {
+                listing.append(contentsOf: "local\0".utf8)
+                listing.append(name)
+                listing.append(0)
+            }
+            // overrides(from:) ждёт последнюю пару command|core.untrackedcache: в полном списке
+            // она последняя, потому что base даёт её флагом -c; добавляем её же и здесь
+            listing.append(contentsOf: "command\0core.untrackedcache\0".utf8)
+            return overrides(from: listing)
+        }
         return overrides(from: out)
     }
 
@@ -212,7 +228,7 @@ enum GitPrompt {
         alert.informativeText = info
         for (i, b) in buttons.enumerated() {
             let button = alert.addButton(withTitle: b)
-            if i == destructive { button.hasDestructiveAction = true }
+            if i == destructive, #available(macOS 11.0, *) { button.hasDestructiveAction = true }
         }
         alert.addButton(withTitle: String(localized: "Cancel"))
         let r = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue

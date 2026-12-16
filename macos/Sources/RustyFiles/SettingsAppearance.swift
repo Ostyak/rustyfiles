@@ -374,7 +374,7 @@ extension SettingsContent {
                 control: .buttons([
                     (String(localized: "Browse…"), {
                         let panel = NSOpenPanel()
-                        panel.allowedContentTypes = [.image]
+                        panel.allowedFileTypes = ["png", "tiff", "jpg", "jpeg", "gif", "bmp", "heic"]
                         if panel.runModal() == .OK, let u = panel.url { AppSettings.listImage = u.path }
                     }),
                 ] + (AppSettings.listImage.isEmpty ? [] : [(String(localized: "Remove"), { AppSettings.listImage = "" })]))),

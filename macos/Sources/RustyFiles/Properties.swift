@@ -1,6 +1,5 @@
 import AppKit
 import CryptoKit
-import UniformTypeIdentifiers
 
 /// Our own Properties window (properties_view.rs), with the Mac's counterparts of the Windows
 /// sheet's tabs:
@@ -236,7 +235,7 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
 
     private func button(_ title: String, _ action: @escaping () -> Void) -> NSButton {
         let b = ClosureButton(title: title, action: action)
-        b.bezelStyle = .push
+        b.bezelStyle = .rounded
         b.controlSize = .small
         b.font = Metrics.textXs
         return b
@@ -317,7 +316,7 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
         let u = urls[0]
         let folder = Self.isFolder(u)
         let v = try? u.resourceValues(forKeys: [
-            .localizedTypeDescriptionKey, .contentTypeKey, .fileSizeKey, .totalFileAllocatedSizeKey, .creationDateKey,
+            .localizedTypeDescriptionKey, .fileSizeKey, .totalFileAllocatedSizeKey, .creationDateKey,
             .contentModificationDateKey, .contentAccessDateKey, .isHiddenKey, .isUserImmutableKey, .hasHiddenExtensionKey, .tagNamesKey, .volumeIsRootFileSystemKey,
         ])
 
@@ -535,7 +534,8 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
         let ws = NSWorkspace.shared
         let fm = FileManager.default
         let current = ws.urlForApplication(toOpen: u)?.standardizedFileURL
-        var apps = ws.urlsForApplications(toOpen: u).map { $0.standardizedFileURL }
+        // Порт: NSWorkspace.urlsForApplications(toOpen:) — macOS 12+; на 10.15 — applicationsForOpening (TypeCompat)
+        var apps = applicationsForOpening(u).map { $0.standardizedFileURL }
         if let current, !apps.contains(current) { apps.insert(current, at: 0) }
         apps.sort { fm.displayName(atPath: $0.path).localizedCaseInsensitiveCompare(fm.displayName(atPath: $1.path)) == .orderedAscending }
 
@@ -574,7 +574,8 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
         } else {
             let panel = NSOpenPanel()
             panel.directoryURL = URL(fileURLWithPath: "/Applications")
-            panel.allowedContentTypes = [.application]
+            // Порт: allowedContentTypes/UTType — macOS 11+; на 10.15 — старый список расширений
+            panel.allowedFileTypes = ["app"]
             panel.prompt = String(localized: "Choose")
             panel.message = String(localized: "Choose the app that opens “\(u.lastPathComponent)”.")
             panel.beginSheetModal(for: window!) { [weak self] r in
@@ -585,25 +586,36 @@ final class PropertiesWindow: NSWindowController, NSWindowDelegate {
     }
 
     private func setAppForFile(_ app: URL, _ u: URL) {
-        NSWorkspace.shared.setDefaultApplication(at: app, toOpenFileAt: u) { error in
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated {
-                    if let error { self.fail(error) } else { self.build() }
-                }
-            }
+        // Порт: NSWorkspace.setDefaultApplication(at:toOpenFileAt:) — macOS 12+; на 10.15 приложение
+        // по умолчанию ставится для типа файла (LSSetDefaultRoleHandlerForContentType), как в старом порте
+        let error: Error?
+        if let typeID = UTType(filenameExtension: u.pathExtension)?.identifier {
+            error = setDefaultApp(app, forType: typeID)
+        } else {
+            error = NSError(domain: NSCocoaErrorDomain, code: 3010,
+                            userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not determine the file type")])
         }
+        if let error { fail(error) } else { build() }
     }
 
     /// Applies the current app to every file of this type (as Finder's "Change All…").
     private func changeAllApps() {
         let u = urls[0]
-        guard let app = NSWorkspace.shared.urlForApplication(toOpen: u),
-              let type = (try? u.resourceValues(forKeys: [.contentTypeKey]))?.contentType else { return }
-        NSWorkspace.shared.setDefaultApplication(at: app, toOpen: type) { error in
+        guard let app = NSWorkspace.shared.urlForApplication(toOpen: u) else { return }
+        // Порт: UTType и setDefaultApplication(at:toOpen:) — macOS 11+; тип берём через старый CoreServices
+        guard let typeID = UTType(filenameExtension: u.pathExtension)?.identifier else {
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    if let error { self.fail(error) } else { self.build() }
+                    self.fail(NSError(domain: NSCocoaErrorDomain, code: 3010,
+                                      userInfo: [NSLocalizedDescriptionKey: String(localized: "Could not determine the file type")]))
                 }
+            }
+            return
+        }
+        let error = setDefaultApp(app, forType: typeID)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let error { self.fail(error) } else { self.build() }
             }
         }
     }

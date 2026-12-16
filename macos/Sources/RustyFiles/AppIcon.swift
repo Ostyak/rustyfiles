@@ -1,5 +1,5 @@
 import AppKit
-import UniformTypeIdentifiers
+import Foundation
 
 /// Settings › Appearance › App icon (Windows' app_icon.rs): a picture of one's own for
 /// rustyfiles in the Dock. The app's bundle is left as it is (changing it would break its
@@ -22,7 +22,7 @@ enum AppIcon {
 
     static func pick() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image, .icns]
+        panel.allowedFileTypes = ["png", "tiff", "jpg", "jpeg", "gif", "bmp", "heic", "icns"]
         panel.message = String(localized: "Choose a picture for rustyfiles' icon in the Dock.")
         guard panel.runModal() == .OK, let u = panel.url, NSImage(contentsOf: u) != nil else { return }
         try? FileManager.default.removeItem(at: file)

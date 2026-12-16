@@ -154,7 +154,7 @@ enum GlobalHotKey {
         // HyperSearch's key: its panel over the app in front, which stays in front
         if id == Role.search.rawValue { return HyperSearch.toggle() }
         // like Win+E: a new window at Home, in front
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         AppDelegate.shared.openWindow(at: BrowserTab.homeURL)
     }
 }
@@ -190,7 +190,7 @@ enum MountWatcher {
         } else {
             AppDelegate.shared.openWindow(at: url)
         }
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 

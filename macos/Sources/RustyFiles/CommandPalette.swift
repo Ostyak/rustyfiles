@@ -298,7 +298,7 @@ final class CommandPalette: NSObject, NSTextFieldDelegate, NSTableViewDataSource
         table.rowHeight = rowHeight
         table.intercellSpacing = .zero
         table.backgroundColor = .clear
-        table.style = .plain
+        if #available(macOS 11.0, *) { table.style = .plain }
         table.selectionHighlightStyle = .regular
         table.dataSource = self
         table.delegate = self
@@ -395,10 +395,11 @@ private final class PalettePanel: NSPanel {
 }
 
 /// The palette's glass card (HyperSearch's too).
+@MainActor
 final class PaletteBackground: NSView {
-    private let glass = NSGlassEffectView()
+    private let glass = GlassView()
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         glass.cornerRadius = 14
         glass.autoresizingMask = [.width, .height]
@@ -441,7 +442,7 @@ private final class PaletteRow: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func draw(_ dirtyRect: NSRect) {
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         guard let e = entry else { return }
         let p = Palette.of(self)
         let h = bounds.height

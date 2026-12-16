@@ -584,7 +584,8 @@ final class HyperSearch: NSObject, NSTextFieldDelegate, NSTableViewDataSource, N
         table.rowHeight = rowHeight
         table.intercellSpacing = .zero
         table.backgroundColor = .clear
-        table.style = .plain
+        // Порт: NSTableView.style — macOS 11+; на 10.15 остаётся обычный стиль списка
+        if #available(macOS 11.0, *) { table.style = .plain }
         table.selectionHighlightStyle = .regular
         // the field keeps the keyboard when a row is clicked
         table.refusesFirstResponder = true
@@ -693,10 +694,11 @@ final class HyperSearch: NSObject, NSTextFieldDelegate, NSTableViewDataSource, N
         let item = rows[row]
         close()
         if reveal {
-            NSApp.activate()
+            // Порт: NSApp.activate() без аргументов — macOS 14+
+            NSApp.activate(ignoringOtherApps: true)
             AppDelegate.shared.openWindow(at: item.url.deletingLastPathComponent(), selecting: item.url.lastPathComponent)
         } else if item.isFolder {
-            NSApp.activate()
+            NSApp.activate(ignoringOtherApps: true)
             AppDelegate.shared.application(NSApp, open: [item.url])
         } else {
             NSWorkspace.shared.open(item.url)
@@ -778,7 +780,8 @@ private final class HyperSearchRowView: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    override func draw(_ dirtyRect: NSRect) {
+    // Порт: в SDK 11.1 у NSView.draw нет @MainActor, а Palette.of изолирован — помечаем вручную
+    @MainActor override func draw(_ dirtyRect: NSRect) {
         guard let row else { return }
         let p = Palette.of(self)
         let h = bounds.height

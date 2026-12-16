@@ -229,7 +229,7 @@ final class OmnibarView: FlippedView, NSTextFieldDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: work)
     }
 
-    override init(frame: NSRect) {
+    @MainActor override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
         field.isBordered = false
